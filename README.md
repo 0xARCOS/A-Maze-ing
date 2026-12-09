@@ -2,230 +2,231 @@
 
 # A-Maze-ing
 
-A Python maze generator and visualization tool.
+Generador de laberintos en Python con visualización interactiva en la terminal. Proyecto del Common Core de 42.
 
-## Description
+![Python](https://img.shields.io/badge/Python-3776AB?style=for-the-badge&logo=python&logoColor=white)
+![Pydantic](https://img.shields.io/badge/Pydantic-E92063?style=for-the-badge&logo=pydantic&logoColor=white)
+![42](https://img.shields.io/badge/42-Madrid-000000?style=for-the-badge&logo=42&logoColor=white)
 
-A-Maze-ing generates mazes using depth-first search (DFS) algorithms. It supports both perfect mazes (exactly one path between any two points) and imperfect mazes (with loops and multiple solutions). The tool provides interactive visualization with solution path highlighting and configurable color schemes.
+## Descripción
 
-The goal of this project is to create a maze generator that can produce mazes of varying sizes and complexities, with the ability to solve them and visualize the solution path in the terminal.
+A-Maze-ing genera laberintos con búsqueda en profundidad (DFS). Admite laberintos **perfectos** (un único camino entre dos celdas cualesquiera) e **imperfectos** (con bucles y varias soluciones). El laberinto se guarda en un archivo de texto, se dibuja en la terminal y se puede resaltar el camino de la entrada a la salida.
 
-### Key Features
+El objetivo del proyecto es crear un generador capaz de producir laberintos de distintos tamaños y complejidades, resolverlos y mostrar la solución en la terminal.
 
-- **Maze Generation**: Create perfect or imperfect mazes using DFS algorithms
-- **Interactive Visualization**: View and explore generated mazes in the terminal
-- **Solution Path**: Display the solution path from entry to exit using BFS
-- **Customizable Colors**: Multiple color schemes for visual variety
-- **Configurable**: Flexible configuration via text files
-- **Reproducible**: Optional seed support for deterministic maze generation
-- **ASCII Art**: Hidden "42" pattern when maze is large enough
+## Características
 
-## Instructions
+- **Generación**: laberintos perfectos o imperfectos con DFS.
+- **Visualización interactiva** en la terminal.
+- **Solución**: camino de la entrada a la salida (en los imperfectos se calcula con BFS, que da el más corto).
+- **Colores**: cinco esquemas de color que se alternan.
+- **Configuración** mediante un archivo de texto validado con Pydantic.
+- **Reproducible**: semilla opcional para generar siempre el mismo laberinto.
+- **Patrón "42"**: si el laberinto mide al menos 7×5, se reserva en el centro un bloque de celdas cerradas con la forma de "42".
 
-### Installation
+## Estructura
 
-```bash
-pip install -r requirements.txt
+```
+.
+├── a_maze_ing.py          # Programa principal y menú interactivo
+├── config.txt             # Configuración de ejemplo
+├── maze.txt               # Ejemplo de archivo de salida
+├── mazegen/
+│   ├── algorithms.py      # DFS perfecto e imperfecto, clase Solution
+│   ├── config_check.py    # Lectura y validación de la configuración
+│   ├── grid.py            # Clase Cell, bordes y patrón "42"
+│   ├── maze_generator.py  # MazeGenerator, BFS y escritura del archivo
+│   └── visualization.py   # Dibujo en terminal y colores
+├── Makefile
+├── requirements.txt
+└── setup.py
 ```
 
-Or install the package:
+## Instalación
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+make install            # pip install -r requirements.txt
+```
+
+O instalar el paquete `mazegen`:
 
 ```bash
 pip install .
 ```
 
-### Running the Project
-
-Run the maze generator with a configuration file:
+## Uso
 
 ```bash
-python a_maze_ing.py config.txt
-```
-
-Or use the Makefile:
-
-```bash
+python3 a_maze_ing.py config.txt
+# o
 make run
 ```
 
-### Interactive Controls
+### Controles
 
-Once running, use the following commands:
+- `1`: generar un laberinto nuevo
+- `2`: mostrar u ocultar el camino de la solución
+- `3`: cambiar los colores
+- `4`: salir
 
-- `1` - Regenerate maze
-- `2` - Show/Hide solution path
-- `3` - Change maze colors
-- `4` - Quit
-
-### Configuration File
-
-Create a `config.txt` file with the following structure:
+### Archivo de configuración
 
 ```
 #Maze width (number of cells)
-WIDTH=11
+WIDTH=40
 
 #Maze height
-HEIGHT=11
+HEIGHT=20
 
 #Entry coordinates (x,y)
-ENTRY=0,0
+ENTRY=0,3
 
 #Exit coordinates (x,y)
-EXIT=9,9
+EXIT=39,19
 
 #Output filename
 OUTPUT_FILE=maze.txt
 
 #Is the maze perfect?
-PERFECT=true
+PERFECT=false
 
 seed=
 ```
 
-| Option | Description | Required | Default |
-|--------|-------------|----------|---------|
-| `WIDTH` | Number of cells horizontally (positive integer) | Yes | - |
-| `HEIGHT` | Number of cells vertically (positive integer) | Yes | - |
-| `ENTRY` | Entry coordinates as `x,y` (0-indexed) | Yes | - |
-| `EXIT` | Exit coordinates as `x,y` (0-indexed) | Yes | - |
-| `OUTPUT_FILE` | Output filename for the maze | No | `maze.txt` |
-| `PERFECT` | `true` for perfect maze, `false` for imperfect | No | `true` |
-| `seed` | Optional seed for reproducible mazes (integer or empty) | No | Random |
+Las líneas que empiezan por `#` se ignoran y las claves no distinguen mayúsculas.
 
-### Development Commands
+| Opción | Descripción | Obligatoria |
+|--------|-------------|-------------|
+| `WIDTH` | Celdas en horizontal (entero de 1 a 40) | Sí |
+| `HEIGHT` | Celdas en vertical (entero de 1 a 40) | Sí |
+| `ENTRY` | Coordenadas de entrada `x,y` (desde 0) | Sí |
+| `EXIT` | Coordenadas de salida `x,y` (desde 0) | Sí |
+| `OUTPUT_FILE` | Archivo donde se escribe el laberinto | Sí |
+| `PERFECT` | `true` para perfecto, `false` para imperfecto | Sí |
+| `seed` | Semilla entera; vacía para aleatorio | No |
 
-Run lint checks:
+La entrada y la salida deben ser distintas, estar dentro del laberinto y no caer dentro del patrón "42".
+
+### Formato de salida
+
+Cada fila del laberinto es una línea con un dígito hexadecimal por celda que codifica sus muros: bit 0 norte, bit 1 este, bit 2 sur, bit 3 oeste. Tras una línea en blanco vienen la entrada, la salida y el camino de la solución como secuencia de letras `N`, `E`, `S`, `W`.
+
+### Comandos de desarrollo
+
 ```bash
-make lint
+make lint          # flake8 + mypy
+make lint-strict   # flake8 + mypy --strict
+make debug         # ejecutar con pdb
+make clean         # borrar cachés
 ```
 
-Run strict lint checks:
-```bash
-make lint-strict
-```
+## Algoritmo de generación
 
-Clean temporary files:
-```bash
-make clean
-```
+### DFS (búsqueda en profundidad)
 
-## Maze Generation Algorithm
+Se usa **DFS recursivo con backtracking**, en dos variantes:
 
-### Algorithm Used: Depth-First Search (DFS)
+1. **Laberinto perfecto**: DFS clásico; el resultado es un árbol de expansión, así que hay exactamente un camino entre dos celdas.
+2. **Laberinto imperfecto**: DFS que abre pasos adicionales al azar para crear bucles. Después se cierran los espacios abiertos demasiado grandes.
 
-The project uses **Recursive Depth-First Search (DFS)** as the primary maze generation algorithm. Two variants are implemented:
+### Por qué DFS
 
-1. **Perfect Maze (DFS)**: Creates a maze with exactly one path between any two points. Uses standard recursive DFS with backtracking.
+1. **Sencillez**: es fácil de implementar y de entender.
+2. **Eficiencia**: coste O(V + E), con V celdas y E conexiones.
+3. **Calidad del laberinto**: produce pasillos largos y sinuosos.
+4. **Laberintos perfectos**: con backtracking garantiza un árbol de expansión.
+5. **Poca memoria**: solo necesita el camino actual, no toda la frontera.
 
-2. **Imperfect Maze (DFS with random additional passages)**: Creates a maze with loops by randomly adding extra passages during the DFS traversal.
+### Búsqueda de la solución
 
-### Why DFS?
+En los laberintos imperfectos la solución se calcula con **BFS (búsqueda en anchura)**, que garantiza el camino más corto en una cuadrícula sin pesos.
 
-DFS was chosen for the following reasons:
-
-1. **Simplicity**: DFS is straightforward to implement and understand
-2. **Efficiency**: O(V + E) time complexity where V is vertices and E is edges
-3. **Maze Quality**: DFS naturally produces long, winding corridors ideal for mazes
-4. **Perfect Mazes**: DFS guarantees a perfect maze (spanning tree) when used with backtracking
-5. **Low Memory**: Only requires tracking the current path, not the entire frontier like some algorithms
-
-### Solution Finding
-
-The solution path is found using **Breadth-First Search (BFS)**, which guarantees the shortest path in an unweighted grid.
-
-## Code Reusability
-
-The codebase is modular and the following components are reusable:
+## Reutilización del código
 
 ### `mazegen/grid.py`
-- `Cell` class: Represents a single cell with wall information
-- `grid_bound()`: Creates a bordered grid - reusable for any grid-based algorithm
-- `clear_bounds()`: Removes border from grid - useful for other applications
+- Clase `Cell`: una celda con sus cuatro muros.
+- `grid_bound()`: crea una cuadrícula con borde.
+- `clear_bounds()`: quita ese borde.
 
 ### `mazegen/algorithms.py`
-- `Solution` class: Tracks solution coordinates and path - reusable for pathfinding
-- `check_open()`: Checks available paths from a position - reusable for navigation
-- `create_path()`: Updates wall status between cells - reusable for maze modifications
-- `dfs()` / `dfs_imp()`: Generic maze generation algorithms
+- Clase `Solution`: guarda las coordenadas objetivo y el camino.
+- `check_open()`: direcciones disponibles desde una posición.
+- `create_path()`: abre el muro entre dos celdas.
+- `dfs()` / `dfs_imp()`: algoritmos de generación.
 
 ### `mazegen/config_check.py`
-- Configuration parsing and validation with Pydantic - reusable for other config-driven projects
+- Lectura y validación de la configuración con Pydantic.
 
 ### `mazegen/visualization.py`
-- Terminal-based maze rendering - adaptable for different display formats
+- Dibujo del laberinto en la terminal.
 
 ### `mazegen/maze_generator.py`
-- `MazeGenerator` class: Main orchestration logic - adaptable for different maze types
-- `find_solution()`: BFS pathfinding - reusable for any grid pathfinding task
-- `close_big_spaces()`: Post-processing for imperfect mazes
+- Clase `MazeGenerator`: orquesta la generación.
+- `find_solution()`: BFS reutilizable para cualquier cuadrícula.
+- `close_big_spaces()`: posprocesado de los laberintos imperfectos.
 
-## Team and Project Management
+## Equipo y gestión del proyecto
 
-### Team Members
+### Miembros
 
-- **mumehmed**: Primary developer, architecture design, algorithms implementation
-- **ariarcos**: Secondary developer, configuration system, visualization
+| Miembro | Responsabilidades principales |
+|---------|-------------------------------|
+| mumehmed | Arquitectura, implementación de DFS, representación de la cuadrícula, búsqueda de la solución |
+| ariarcos | Sistema de configuración, visualización en terminal, CLI interactiva |
 
-### Roles
+### Planificación
 
-| Member | Primary Responsibilities |
-|--------|-------------------------|
-| mumehmed | DFS algorithm implementation, grid representation, solution finding |
-| ariarcos | Configuration parsing, terminal visualization, interactive CLI |
+1. **Planificación inicial**: alcance definido, generación con DFS y visualización en terminal.
+2. **Algoritmos**: DFS para laberintos perfectos y extensión a imperfectos.
+3. **Configuración**: lectura de `config.txt` con validación Pydantic.
+4. **Visualización**: dibujo en terminal con caracteres ASCII/Unicode.
+5. **Interacción**: alternar la solución y cambiar colores.
+6. **Pulido**: patrón "42" y mejoras de experiencia de uso.
 
-### Planning and Execution
+### Qué funcionó bien
 
-1. **Initial Planning**: Defined project scope - maze generation with DFS and terminal visualization
-2. **Algorithm Development**: Implemented DFS for perfect mazes, then extended to imperfect mazes
-3. **Configuration System**: Created config.txt parsing with Pydantic validation
-4. **Visualization**: Built ASCII/Unicode-based terminal visualization
-5. **Interactive Features**: Added solution path toggle and color cycling
-6. **Refinement**: Added "42" easter egg for large mazes, polished user experience
+- Separación clara de responsabilidades en módulos.
+- Pydantic evitó errores de configuración en tiempo de ejecución.
+- BFS es fiable y rápido para encontrar la solución.
+- La CLI interactiva permite explorar los laberintos cómodamente.
 
-### What Worked Well
+### Qué se podría mejorar
 
-- Clear separation of concerns with modular design
-- Using Pydantic for configuration validation prevented runtime errors
-- BFS for solution finding is reliable and fast
-- Interactive CLI provides good user experience for exploration
+- Más algoritmos de generación (Prim, Kruskal, división recursiva).
+- Salida gráfica (matplotlib, pygame).
+- Tests unitarios.
+- Medir la dificultad del laberinto según la solución.
 
-### What Could Be Improved
+### Herramientas
 
-- Add more maze generation algorithms (Prim's, Kruskal's, Recursive Division)
-- Support graphical output (matplotlib, pygame)
-- Add unit tests for better code coverage
-- Implement maze difficulty rating based on solution complexity
+Python 3, Pydantic, flake8, mypy y Make.
 
-### Tools Used
-
-- **Python 3**: Primary language
-- **Pydantic**: Configuration validation
-- **flake8**: Code linting
-- **mypy**: Static type checking
-- **Make**: Build automation
-
-## Resources
-
-### References
+## Recursos
 
 - [Depth-First Search - Wikipedia](https://en.wikipedia.org/wiki/Depth-first_search)
 - [Maze Generation Algorithm - Wikipedia](https://en.wikipedia.org/wiki/Maze_generation_algorithm)
 - [Breadth-First Search - Wikipedia](https://en.wikipedia.org/wiki/Breadth-first_search)
-- [Pydantic Documentation](https://docs.pydantic.dev/)
+- [Documentación de Pydantic](https://docs.pydantic.dev/)
 
-### AI Usage
+### Uso de IA
 
-AI was used for:
-- Code review and suggested improvements
-- README structure and documentation guidance
-- Explaining algorithmic concepts and time complexity
-- General debugging assistance
+Se usó IA para:
+- Revisar código y sugerir mejoras.
+- Orientar la estructura del README y la documentación.
+- Explicar conceptos de algoritmos y complejidad.
+- Ayuda puntual con la depuración.
 
-AI was NOT used for:
-- Writing the core DFS algorithm implementation
-- Creating the grid representation
-- Implementing the solution finder (BFS)
-- Building the interactive CLI
+No se usó IA para:
+- El algoritmo DFS.
+- La representación de la cuadrícula.
+- La búsqueda de la solución (BFS).
+- La CLI interactiva.
 
-All core algorithmic implementations were written by the team members.
+Todas las implementaciones algorítmicas son del equipo.
+
+## Autores
+
+- mumehmed
+- Ariel Arcos — [@0xARCOS](https://github.com/0xARCOS)
