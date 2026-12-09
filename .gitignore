@@ -1,0 +1,15 @@
+# Entornos virtuales
+.venv/
+venv/
+messi/
+
+# Python
+__pycache__/
+*.pyc
+.mypy_cache/
+.ipynb_checkpoints/
+
+# Empaquetado
+build/
+dist/
+*.egg-info/
