@@ -33,12 +33,14 @@ def record(width: int, height: int, perfect: bool, seed: int
 
     def spy_check(maze: Any, pos: tuple[int, int]) -> list[str]:
         heads.append((pos[0] - 1, pos[1] - 1))
-        return check(maze, pos)
+        ways: list[str] = check(maze, pos)
+        return ways
 
     def spy_create(maze: Any, way: str, pos: tuple[int, int]
                    ) -> tuple[int, int]:
         opened.append((len(heads), pos[0] - 1, pos[1] - 1, way))
-        return create(maze, way, pos)
+        after: tuple[int, int] = create(maze, way, pos)
+        return after
 
     class SpyDeque(deque):  # type: ignore[type-arg]
         def append(self, item: Any) -> None:
