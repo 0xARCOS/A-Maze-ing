@@ -1,7 +1,7 @@
 PYTHON := python3
 MAIN := a_maze_ing.py
 ARGUMENTS := config.txt
-.PHONY: install run debug clean lint lint-strict
+.PHONY: install run debug clean lint lint-strict showcase
 
 install:
 	@echo "Installing dependencies..."
@@ -36,3 +36,7 @@ lint-strict:
 	@echo "Running strict lint checks..."
 	flake8 .
 	mypy . --strict
+
+showcase:
+	$(PYTHON) showcase/record.py
+	$(PYTHON) showcase/build.py

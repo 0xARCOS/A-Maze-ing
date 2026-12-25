@@ -14,6 +14,20 @@ A-Maze-ing genera laberintos con búsqueda en profundidad (DFS). Admite laberint
 
 El objetivo del proyecto es crear un generador capaz de producir laberintos de distintos tamaños y complejidades, resolverlos y mostrar la solución en la terminal.
 
+## Míralo funcionando
+
+`docs/index.html` es una maqueta en 3D que se abre con doble clic, sin instalar nada:
+
+1. **Excavar:** cómo se tiran paredes hasta visitar todas las casillas.
+2. **Encontrar la salida:** la búsqueda en anchura, dibujada como agua que avanza por todos los pasillos a la vez.
+3. **Jugar:** lleva el cubo hasta la salida con el dedo o con las flechas.
+
+Los laberintos y cada paso son una grabación real de `mazegen`, sin modificarlo. `make showcase` repite la
+grabación y vuelve a generar la página.
+
+La rama `linkedin` es solo para presentar el proyecto. La página y la carpeta `showcase/` están hechas con ayuda de
+IA y no forman parte de lo entregado en 42. El código de `mazegen` no cambia.
+
 ## Características
 
 - **Generación**: laberintos perfectos o imperfectos con DFS.

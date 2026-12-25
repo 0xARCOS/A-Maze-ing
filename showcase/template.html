@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>A-Maze-ing: cómo se crea y se resuelve un laberinto</title>
+<meta name="description" content="Un laberinto creado por un programa en Python, en 3D: míralo excavarse, suelta agua para encontrar la salida e intenta resolverlo.">
+<style>
+@font-face{font-family:Paytone;src:url(data:font/woff2;base64,FONT_paytone-400) format("woff2")}
+@font-face{font-family:Figtree;font-weight:500;src:url(data:font/woff2;base64,FONT_figtree-500) format("woff2")}
+@font-face{font-family:Figtree;font-weight:700;src:url(data:font/woff2;base64,FONT_figtree-700) format("woff2")}
+:root{--ink:#3a2352;--soft:#6a4a72;--sky:#fdd3bd;--cream:#fff4e4;--plum:#85396b;--teal:#077a80;--red:#c92f3c}
+*{box-sizing:border-box;margin:0}html,body{height:100%}
+body{background:linear-gradient(#fbc4b4,#fee6cb 75%);color:var(--ink);font:500 17px/1.45 Figtree,system-ui,sans-serif;overflow:hidden}
+button{font:inherit;color:inherit;cursor:pointer}:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+.app{display:grid;height:100%;grid-template:auto minmax(0,1fr) auto/minmax(0,1fr) 370px;grid-template-areas:"top top" "stage side" "time side"}
+header{grid-area:top;display:flex;align-items:center;gap:26px;padding:14px 26px 6px}
+h1{font:400 28px/1 Paytone}nav{display:flex;gap:4px}
+nav button{background:none;border:0;border-radius:20px;padding:6px 15px;font-weight:700;white-space:nowrap}nav button:hover{background:#fff6}nav button[aria-current=step]{background:var(--ink);color:#fff}
+.stage{grid-area:stage;position:relative;min-height:0;min-width:0;overflow:hidden}.stage canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
+aside{grid-area:side;margin:8px 26px 24px 0;padding:22px 22px 18px;background:var(--cream);border-radius:22px;overflow:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:13px}
+h2{font:400 29px/1.08 Paytone;text-wrap:balance}aside p{color:var(--soft)}aside strong{color:var(--ink);font-weight:700}
+.next{align-self:flex-start;margin-top:auto;flex:none;background:var(--plum);color:#fff;border:0;border-radius:24px;padding:11px 22px;font-weight:700}.next:hover{background:var(--ink)}
+.time{grid-area:time;display:flex;gap:12px;align-items:center;padding:8px 26px 20px}.time button{border:0;border-radius:20px;background:var(--cream);padding:7px 0;width:100px;font-weight:700}.time button:hover{background:#fff}.time input{flex:1;min-width:0;accent-color:var(--plum)}.time.off{visibility:hidden}
+.opts{display:flex;flex-wrap:wrap;gap:6px}.opts button{border:2px solid #e9cdb9;border-radius:18px;background:none;padding:4px 13px;font-weight:700}.opts button:hover{border-color:var(--ink)}.opts button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#fff}
+.key i{display:inline-block;width:14px;height:14px;border-radius:4px;margin:0 6px 0 0;vertical-align:-1px}
+@media(max-width:860px),(max-height:520px){
+ .app{height:100vh;height:100dvh;grid-template:auto minmax(0,56fr) auto minmax(0,44fr)/minmax(0,1fr);grid-template-areas:"top" "stage" "time" "side"}
+ header{flex-wrap:wrap;gap:4px 10px;padding:8px 14px 2px}h1{font-size:21px}nav{flex:0 0 100%;justify-content:space-between}nav button{padding:4px 11px;font-size:15.5px}
+ .time{padding:4px 14px 8px}.time button{width:82px;padding:5px 0;font-size:15px}
+ aside{margin:0;border-radius:20px 20px 0 0;padding:13px 16px 0;gap:9px;font-size:16px;line-height:1.36}h2{font-size:23px}
+ .next{position:sticky;bottom:10px;align-self:stretch;box-shadow:0 0 0 10px var(--cream);margin:auto 0 10px}
+}
+@media(max-height:520px) and (orientation:landscape){
+ .app{grid-template:auto minmax(0,1fr) auto/minmax(0,1fr) 300px;grid-template-areas:"top side" "stage side" "time side"}
+ header{flex-wrap:nowrap;padding:6px 14px}nav{flex:1;justify-content:flex-start;gap:0}nav button{padding:3px 8px;font-size:14px}aside{border-radius:20px 0 0 0}
+}
+</style>
+</head>
+<body>
+<div class="app">
+<header><h1>A-Maze-ing</h1><nav aria-label="Explicación"></nav></header>
+<div class="stage"><canvas id="c" tabindex="0" role="img" aria-label="Maqueta en 3D del laberinto, explicada en el texto"></canvas></div>
+<div class="time"><button id="play">Pausar</button><button id="one">Un paso</button><input id="seek" type="range" min="0" step="any" aria-label="Avance"></div>
+<aside id="side"></aside>
+</div>
+<script>
+"use strict";
+/*DRAW*/
+const DATA=DATA_JSON,ALL=DATA.map(maze),$=s=>document.querySelector(s),calm=matchMedia("(prefers-reduced-motion:reduce)").matches;
+const S={step:0,n:0,t:0,playing:!calm,yaw:.42,pitch:.95,me:[0,0],pos:[0,0],go:[],moves:0,won:false,clock:0};
+const c=$("#c"),G=scene(c);let m,blocks=[],size="";
+const len=()=>S.step===0?m.heads.length+8:S.step===1?m.far+m.path.length+6:1,rate=()=>S.step===0?m.heads.length/17:m.far/9;
+function load(i){S.n=i;m=ALL[i];G.load(m);S.me=[0,0];S.pos=[0,0];S.go=[];S.moves=0;S.won=false;S.t=calm&&S.step<2?len():0;S.playing=!calm}
+const NAV=["Excavar","Encontrar la salida","Jugar"],next=(i,l)=>`<button class="next" data-go="${i}">${l}</button>`;
+const picker=()=>`<div class="opts">${ALL.map((x,i)=>`<button data-m="${i}" aria-pressed="${i===S.n}">${x.name}</button>`).join("")}</div>`;
+function put(html){const side=$("#side"),t=document.createElement("template");t.innerHTML=html;const fresh=[...t.content.children],text=fresh.map(n=>n.outerHTML);if(text.length!==blocks.length)side.replaceChildren(...fresh);else fresh.forEach((n,i)=>{if(text[i]!==blocks[i])side.children[i].replaceWith(n)});blocks=text}
+function panel(){
+  if(S.step===0){const k=Math.min(m.heads.length,Math.floor(S.t)),seen=new Set(m.heads.slice(0,k).map(String)).size,all=new Set(m.heads.map(String)).size,done=S.t>=m.heads.length;
+    put(`<h2>${done?"Terminado: no queda ningún hueco sin visitar":"Al principio, todo son paredes"}</h2><p>El programa empieza en la entrada y <strong>tira una pared al azar</strong> para pasar a una casilla nueva.</p><p>Si se queda sin casillas nuevas, vuelve sobre sus pasos hasta encontrar otra.</p><p>Casillas visitadas: <strong>${seen} de ${all}</strong></p>${picker()}<p>El bloque del centro no se toca: forma un <strong>42</strong>, el nombre de la escuela.</p>${next(1,"Buscar la salida")}`)}
+  else if(S.step===1){const f=S.t>=m.far,at=m.dist[m.at(m.w-1,m.h-1)],wet=m.dist.filter(d=>d<=S.t).length,hit=S.t>=at;
+    put(`<h2>${hit?"El agua ha llegado a la salida":"Se suelta agua en la entrada"}</h2><p>El programa busca como lo haría el agua: avanza <strong>por todos los pasillos a la vez</strong>, una casilla en cada turno.</p><p>Por eso el primer chorro que toca la salida ha seguido <strong>el camino más corto</strong>.</p><p>Casillas mojadas: <strong>${wet}</strong>. Camino hasta la salida: <strong>${hit?at+" pasos":"aún no se sabe"}</strong></p>${picker()}<p class="key"><i style="background:#0a9ea0"></i>entrada <i style="background:#e63840;margin-left:14px"></i>salida</p>${next(2,"Ahora tú")}`)}
+  else{const best=m.path.length-1;
+    put(`<h2>${S.won?(S.moves===best?"¡Perfecto, el camino más corto!":"¡Has salido!"):"¿Sabrías salir?"}</h2><p>${S.won?`Has dado <strong>${S.moves} pasos</strong>. El camino más corto tiene ${best}.`:"Lleva el cubo morado hasta el poste rojo. <strong>Desliza el dedo</strong> sobre el laberinto o usa las flechas del teclado. En cada cruce, el cubo se para."}</p><p>Pasos: <strong>${S.moves}</strong></p>${picker()}<div class="opts"><button data-again>Empezar de nuevo</button></div><p>Proyecto en equipo de mumehmed y Ariel Arcos para 42 Madrid.</p>${next(0,"Ver cómo se creó")}`)}
+}
+function go(i){S.step=i;S.yaw=i===2?0:.42;S.pitch=i===2?1.3:.95;blocks=[];$("#side").replaceChildren();$("#side").scrollTop=0;load(S.n);document.querySelectorAll("nav button").forEach((b,j)=>j===i?b.setAttribute("aria-current","step"):b.removeAttribute("aria-current"));$(".time").classList.toggle("off",i===2)}
+/* avanza hasta el siguiente cruce, pared o salida */
+function slide(d){if(S.step!==2||S.won||S.go.length)return;const [a,b]=DIR[d];let [x,y]=S.me;while(m.free(x,y,d)){x+=a;y+=b;S.go.push([x,y]);S.moves++;if(x===m.w-1&&y===m.h-1)break;if("NESW".split("").filter(k=>m.free(x,y,k)).length>2)break}S.me=[x,y]}
+$("nav").innerHTML=NAV.map((n,i)=>`<button data-go="${i}">${n}</button>`).join("");
+$("#seek").oninput=e=>{S.playing=false;S.t=+e.target.value};
+document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const d=b.dataset;
+  if(d.go)go(+d.go);else if(d.m){load(+d.m);panel();$(`[data-m="${S.n}"]`).focus({preventScroll:true})}else if("again" in d)load(S.n);
+  else if(b.id==="one"){S.playing=false;S.t=Math.min(len(),Math.floor(S.t)+1)}else if(b.id==="play"){if(S.t>=len()){S.t=0;S.playing=true}else S.playing=!S.playing}});
+addEventListener("keydown",e=>{const d={ArrowUp:"N",ArrowRight:"E",ArrowDown:"S",ArrowLeft:"W"}[e.key];if(d&&S.step===2&&!e.target.matches("input")){e.preventDefault();slide(d)}});
+let drag;c.addEventListener("pointerdown",e=>{drag=[e.clientX,e.clientY];c.setPointerCapture(e.pointerId)});
+c.addEventListener("pointermove",e=>{if(!drag)return;const x=e.clientX-drag[0],y=e.clientY-drag[1];if(S.step===2){if(Math.hypot(x,y)>22){slide(Math.abs(x)>Math.abs(y)?(x>0?"E":"W"):(y>0?"S":"N"));drag=[e.clientX,e.clientY]}}else{S.yaw-=x*.007;S.pitch=cl(S.pitch+y*.006,.3,1.5);drag=[e.clientX,e.clientY]}});
+for(const n of ["pointerup","pointercancel"])c.addEventListener(n,()=>drag=null);
+function frame(dt){
+  S.clock+=dt;if(S.playing&&S.step<2)S.t=Math.min(len(),S.t+dt*rate());
+  const q=Math.min(2,devicePixelRatio||1),W=c.clientWidth,H=c.clientHeight;if(W<10||H<10)return;if(c.width!==Math.round(W*q)||c.height!==Math.round(H*q)){c.width=Math.round(W*q);c.height=Math.round(H*q)}
+  if(S.go.length){const [x,y]=S.go[0],k=Math.min(1,dt*16),dx=x-S.pos[0],dy=y-S.pos[1],l=Math.hypot(dx,dy);if(l<=k||calm){S.pos=[x,y];S.go.shift();if(!S.go.length&&x===m.w-1&&y===m.h-1)S.won=true}else S.pos=[S.pos[0]+dx/l*k,S.pos[1]+dy/l*k]}
+  const cam=orbit(m,S.yaw,S.pitch,W/H,{fit:.95}),o={time:calm?0:S.clock,fog:0},cubes=gates(m,calm?0:S.clock);
+  if(S.step===0){o.build=S.t;const h=m.heads[Math.min(m.heads.length-1,Math.floor(S.t))];if(S.t<m.heads.length)cubes.push([h[0],.12,h[1],.6,.6,GOLD])}
+  else if(S.step===1){o.flood=S.t;if(S.t>=m.far){o.drain=cl((S.t-m.far)/5);o.gold=(S.t-m.far)}}
+  else{cubes.push([S.pos[0],.1+(S.won&&!calm?Math.abs(Math.sin(S.clock*6))*.8:0),S.pos[1],.6,.6,[.45,.22,.62]]);if(S.won)o.gold=999}
+  G.render(cam,o,cubes);panel();$("#seek").max=len();$("#seek").value=S.t;$("#play").textContent=S.t>=len()?"Repetir":S.playing?"Pausar":"Seguir";
+}
+go(0);window.amazeing={S,go,frame,slide,load,manual:false};
+let old=performance.now();(function loop(n){const dt=Math.min(.05,Math.max(0,(n-old)/1000));old=n;if(!window.amazeing.manual)frame(dt);requestAnimationFrame(loop)})(old);
+</script>
+</body>
+</html>
