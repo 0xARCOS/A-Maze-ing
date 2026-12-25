@@ -68,6 +68,7 @@ def close_big_spaces(maze: list[list[Cell]]) -> None:
                 not any([maze[y][x - 1].north, maze[y][x - 1].south])
             ):
                 cell.south = True
+                maze[y + 1][x].north = True
    
 
 class MazeGenerator:
