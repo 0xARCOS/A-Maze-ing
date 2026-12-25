@@ -44,7 +44,7 @@ else if(K<1.5){c=mix(vec3(.985,.80,.62),vec3(.965,.755,.58),mod(floor(A.y+.5),2.
  if(A.w<90000.&&gold>A.w){float d=max(abs(uv.x-.5),abs(uv.y-.5));c=mix(c,vec3(1.,.80,.16),.9*(1.-smoothstep(.40,.5,d)));}}
 else if(K<2.5){float l=flood-A.y;if(l<.02||(A.z>90000.&&drain>.97))discard;float r=ns(P.xz*2.);float f=1.-smoothstep(0.,2.6,l);
  c=mix(vec3(.02,.47,.55),vec3(.07,.70,.70),.5+.35*r);c+=.35*smoothstep(1.05,1.35,r);c=mix(c,vec3(.93,1.,.97),f*.85);
- vec3 v=normalize(eye-P);c=mix(c,fogc,.55*pow(1.-max(v.y,0.),4.));if(A.z<90000.&&gold>A.z)c=mix(c,vec3(1.,.77,.12)+.07*r,.94);}
+ vec3 v=normalize(eye-P);c=mix(c,fogc,.55*pow(1.-max(v.y,0.),4.));if(A.z<90000.&&gold>A.z)c=mix(c,vec3(1.,.77,.12)+.025*r,.94);}
 else if(K<3.5){vec3 t=mix(vec3(.24,.20,.42),vec3(1.,.80,.18),glow);c=n<.5?t*1.12:n<1.5?t*.78:t*.52;}
 else if(K<4.5){c=n<.5?vec3(.90,.60,.50):n<1.5?vec3(.80,.42,.42):vec3(.42,.19,.36);c=mix(c*.55,c,smoothstep(-1.7,0.,P.y));}
 else{c=tint*(n<.5?1.15:n<1.5?.85:.62);}
